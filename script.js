@@ -141,3 +141,70 @@ if (reviewCarousel && reviewTrack && reviewCards.length) {
   renderReviews();
   startReviewTimer();
 }
+
+/* Homepage Google-style review carousel */
+const homeReviewCarousel = document.querySelector('[data-home-review-carousel]');
+const homeReviewTrack = document.querySelector('[data-home-review-track]');
+const homeReviewCards = homeReviewTrack ? Array.from(homeReviewTrack.children) : [];
+const homeReviewPrev = document.querySelector('[data-home-review-prev]');
+const homeReviewNext = document.querySelector('[data-home-review-next]');
+let homeReviewIndex = 0;
+let homeReviewTimer;
+let homeReviewPaused = false;
+
+const homeReviewVisibleCards = () => {
+  if (window.matchMedia('(max-width: 760px)').matches) return 1;
+  if (window.matchMedia('(max-width: 1020px)').matches) return 2;
+  return 3;
+};
+const homeReviewMaxIndex = () => Math.max(0, homeReviewCards.length - homeReviewVisibleCards());
+const shuffleHomeReviews = () => {
+  for (let i = homeReviewCards.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [homeReviewCards[i], homeReviewCards[j]] = [homeReviewCards[j], homeReviewCards[i]];
+  }
+  homeReviewCards.forEach((card) => homeReviewTrack?.appendChild(card));
+};
+const renderHomeReviews = () => {
+  if (!homeReviewTrack || homeReviewCards.length === 0) return;
+  homeReviewIndex = Math.min(homeReviewIndex, homeReviewMaxIndex());
+  const gap = parseFloat(getComputedStyle(homeReviewTrack).columnGap) || 18;
+  const cardWidth = homeReviewCards[0].getBoundingClientRect().width;
+  homeReviewTrack.style.transform = `translateX(-${homeReviewIndex * (cardWidth + gap)}px)`;
+};
+const stopHomeReviewTimer = () => {
+  if (homeReviewTimer) window.clearInterval(homeReviewTimer);
+};
+const startHomeReviewTimer = () => {
+  stopHomeReviewTimer();
+  if (!homeReviewCarousel || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  homeReviewTimer = window.setInterval(() => {
+    if (homeReviewPaused || homeReviewMaxIndex() === 0) return;
+    homeReviewIndex = homeReviewIndex >= homeReviewMaxIndex() ? 0 : homeReviewIndex + 1;
+    renderHomeReviews();
+  }, 4600);
+};
+
+if (homeReviewCarousel && homeReviewTrack && homeReviewCards.length) {
+  shuffleHomeReviews();
+  homeReviewIndex = Math.floor(Math.random() * (homeReviewMaxIndex() + 1));
+  homeReviewCarousel.addEventListener('mouseenter', () => { homeReviewPaused = true; });
+  homeReviewCarousel.addEventListener('mouseleave', () => { homeReviewPaused = false; });
+  homeReviewCarousel.addEventListener('focusin', () => { homeReviewPaused = true; });
+  homeReviewCarousel.addEventListener('focusout', (event) => {
+    if (!homeReviewCarousel.contains(event.relatedTarget)) homeReviewPaused = false;
+  });
+  homeReviewPrev?.addEventListener('click', () => {
+    homeReviewIndex = homeReviewIndex <= 0 ? homeReviewMaxIndex() : homeReviewIndex - 1;
+    renderHomeReviews();
+    startHomeReviewTimer();
+  });
+  homeReviewNext?.addEventListener('click', () => {
+    homeReviewIndex = homeReviewIndex >= homeReviewMaxIndex() ? 0 : homeReviewIndex + 1;
+    renderHomeReviews();
+    startHomeReviewTimer();
+  });
+  window.addEventListener('resize', renderHomeReviews);
+  renderHomeReviews();
+  startHomeReviewTimer();
+}
